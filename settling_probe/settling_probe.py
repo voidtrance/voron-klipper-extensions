@@ -52,7 +52,8 @@ class SettlingProbeCommandHelper(ProbeCommandHelper):
             probe_session = self.probe.start_probe_session(fo_gcmd)
             self.probe.probe_session._run_settling_probe(gcmd)
             probe_session.end_probe_session()
-        ret = ProbeCommandHelper.cmd_PROBE_ACCURACY(self, gcmd)
+        accuracy = self.printer.lookup_object('probe_accuracy', super())
+        ret = accuracy.cmd_PROBE_ACCURACY(gcmd)
         self.probe.probe_session.settling_sample = session_setting
         return ret
 
@@ -119,6 +120,10 @@ class SettlingProbe(PrinterProbe):
                                                      self.param_helper, mcu_probe.mcu_endstop)
         self.cmd_helper = SettlingProbeCommandHelper(probe_config, self,
                                                      self.mcu_probe.query_endstop)
+        # Older Klipper versions register this in ProbeCommandHelper.
+        if self.printer.lookup_object('probe_accuracy', None) is not None:
+            gcode.register_command('PROBE_ACCURACY',
+                                   self.cmd_helper.cmd_PROBE_ACCURACY)
         self.probe_session = SettlingProbeSessionHelper(probe_config, config, self.param_helper,
                                                         self.mcu_probe.start_probe_session)
         # Remove the already-registered 'probe' pin. It will be
